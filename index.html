@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+
+    <title>WebGL & Three.js Presentation</title>
+
+    <link rel="stylesheet" href="dist/reset.css" />
+    <link rel="stylesheet" href="dist/reveal.css" />
+    <link rel="stylesheet" href="dist/theme/black.css" />
+
+    <!-- Theme used for syntax highlighted code -->
+    <link rel="stylesheet" href="plugin/highlight/monokai.css" />
+  </head>
+  <body>
+    <div class="reveal">
+      <div class="slides">
+        <!-- SLIDE 1: Title -->
+        <section>
+          <h1>WebGL & Three.js</h1>
+        </section>
+
+        <!-- SLIDE 2: What is WebGL? -->
+        <section>
+          <section>
+            <h2>What is WebGL?</h2>
+            <p style="margin-top: 30px">
+              JavaScript API for GPU-accelerated graphics
+            </p>
+            <img
+              src="assets/opengl.png"
+              alt="opengl versions"
+              class="fragment"
+              style="max-width: 700px"
+            />
+          </section>
+
+          <section>
+            <h3>WebGL in Action</h3>
+            <p class="fragment" style="font-size: 0.9em; margin-bottom: 20px">
+              Enables interactive 3D graphics directly in the browser
+            </p>
+            <iframe
+              src="https://webgl2fundamentals.org/webgl/background.html"
+              frameborder="0"
+              width="800"
+              height="400"
+              class="fragment"
+            ></iframe>
+            <p class="fragment" style="margin-top: 20px; opacity: 0.7">
+              Renders to HTML5 &lt;canvas&gt; element
+            </p>
+          </section>
+
+          <section>
+            <h3>GLSL: OpenGL Shading Language</h3>
+            <p class="fragment" style="margin-top: 30px; font-size: 0.9em">
+              Programs written in GLSL run directly on the GPU
+            </p>
+            <img
+              src="assets/cirno2.jpeg"
+              alt="cirno!"
+              width="400px"
+              class="fragment"
+              style="margin-top: 30px"
+            />
+          </section>
+
+          <section>
+            <h3>WebGL Rendering Pipeline</h3>
+            <img
+              src="assets/schema.png"
+              alt="scheme of shaders"
+              style="max-width: 90%"
+            />
+            <p style="font-size: 0.8em; margin-top: 20px; opacity: 0.7">
+              Mesh → Vertex Shader → Fragment Shader → Pixels
+            </p>
+          </section>
+
+          <section>
+            <h3>Two Types of Shaders</h3>
+            <img
+              src="assets/schema-fragment-shader.jpg"
+              alt="vertex and fragment shaders"
+              style="max-width: 85%"
+            />
+            <div
+              style="
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 40px;
+                margin-top: 30px;
+                font-size: 0.85em;
+              "
+            >
+              <div class="fragment">
+                <strong style="color: #42affa">Vertex Shader</strong>
+                <p style="margin-top: 10px">Positions vertices in 3D space</p>
+              </div>
+              <div class="fragment">
+                <strong style="color: #fa8142">Fragment Shader</strong>
+                <p style="margin-top: 10px">Colors each pixel</p>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- SLIDE 3: Why Not Direct WebGL? -->
+        <section>
+          <section>
+            <h2>Why Not Use WebGL Directly?</h2>
+            <p style="margin-top: 40px; font-size: 1.1em">
+              "Using WebGL for simple tasks is like using a<br />
+              <span style="color: #42affa"
+                >freight train to haul a can of sardines</span
+              >"
+            </p>
+            <p
+              class="fragment"
+              style="margin-top: 40px; font-size: 0.9em; opacity: 0.8"
+            >
+              It's powerful, but extremely low-level and complex
+            </p>
+          </section>
+
+          <section>
+            <h3>Why Triangles?</h3>
+            <img
+              src="assets/triangles.png"
+              alt="triangle is basis for everything"
+              width="600px"
+              class="fragment"
+            />
+            <p class="fragment" style="margin-top: 30px; font-size: 0.9em">
+              Triangles are the fundamental building block of 3D
+            </p>
+          </section>
+
+          <section>
+            <h3>Everything in 3D is Triangles</h3>
+            <img
+              src="assets/triangles.jpg"
+              alt="every 3d model is based on triangles"
+              style="max-width: 80%"
+            />
+            <p
+              class="fragment"
+              style="margin-top: 20px; font-size: 0.85em; opacity: 0.8"
+            >
+              Complex 3D models = thousands of tiny triangles
+            </p>
+          </section>
+        </section>
+
+        <!-- SLIDE 4: WebGL Complexity -->
+        <section>
+          <section>
+            <h2>webgl is hard</h2>
+            <p style="margin-top: 40px; font-size: 1.1em">
+              Drawing a single triangle requires<br />
+              <span style="color: #fa4242; font-size: 1.5em; font-weight: bold"
+                >100+ lines of code</span
+              >
+            </p>
+          </section>
+
+          <section data-auto-animate>
+            <h3>WebGL: 100+ Lines</h3>
+            <pre
+              style="font-size: 0.35em; max-height: 500px"
+            ><code data-trim data-noescape data-line-numbers><script type="text/template">
+	async function helloTriangle() {
+    if (!window.gpu) {
+        document.body.className = 'error';
+        return;
+    }
+
+    const adapter = await window.gpu.requestAdapter();
+    const device = await adapter.requestDevice();
+    
+    /*** Shader Setup ***/
+    
+    /* GPUShaderModule */
+    const positionLocation = 0;
+    const colorLocation = 1;
+    
+    const shaderSource = `
+    #include <metal_stdlib>
+  
+    using namespace metal;
+  
+    struct Vertex {
+        float4 position [[attribute(${positionLocation})]];
+        float4 color [[attribute(${colorLocation})]];
+    };
+  
+    struct FragmentData {
+        float4 position [[position]];
+        float4 color;
+    };
+  
+    vertex FragmentData vertexMain(const Vertex 
+	in [[stage_in]]) 
+    {
+        return FragmentData { in.position, 
+			in.color };
+    }
+  
+    fragment float4 fragmentMain(const FragmentData 
+	in [[stage_in]])
+    {
+        return in.color;
+    }
+    `;
+    const shaderModule = device.createShaderModule(
+        { code: shaderSource }
+    );
+    
+    /* GPUPipelineStageDescriptors */
+    const vertexStageDescriptor = { 
+        module: shaderModule, 
+        entryPoint: "vertexMain" 
+    };
+    const fragmentStageDescriptor = { 
+        module: shaderModule, 
+        entryPoint: "fragmentMain" 
+    };
+    
+    /*** Vertex Buffer Setup ***/
+    
+    /* Vertex Data */
+    const colorOffset = 4 * 4; // 4 floats of 4 bytes each.
+    const vertexStride = 8 * 4;
+    const vertexDataSize = vertexStride * 3;
+    
+    /* GPUBufferDescriptor */
+    const vertexBufferDescriptor = { 
+        size: vertexDataSize,
+        usage: GPUBufferUsage.MAP_WRITE | 
+		GPUBufferUsage.VERTEX
+    };
+    /* GPUBuffer */
+    const vertexBuffer = device
+	.createBuffer(vertexBufferDescriptor);
+    
+    /*** Write Data To GPU ***/
+    
+    const vertexArrayBuffer = await vertexBuffer
+	.mapWriteAsync();
+    const vertexWriteArray = new Float32Array
+	(vertexArrayBuffer);
+    vertexWriteArray.set([
+        // x, y, z, w, r, g, b, a
+        0, 0.8, 0, 1, 0, 1, 1, 1,
+        -0.8, -0.8, 0, 1, 1, 1, 0, 1,
+        0.8, -0.8, 0, 1, 1, 0, 1, 1
+    ]);
+    vertexBuffer.unmap();
+    
+    /*** Describe Vertex Data For Pipeline ***/
+    
+    const vertexBufferSlot = 0;
+    
+    /* GPUVertexAttributeDescriptors */
+    const positionAttribute = {
+        shaderLocation: positionLocation,
+        inputSlot: vertexBufferSlot,
+        offset: 0,
+        format: "float4"
+    };
+    const colorAttribute = {
+        shaderLocation: colorLocation,
+        inputSlot: vertexBufferSlot,
+        offset: colorOffset,
+        format: "float4"
+    };
+    
+    /* GPUVertexInputDescriptor */
+    const vertexInputDescriptor = {
+        inputSlot: vertexBufferSlot,
+        stride: vertexStride,
+        stepMode: "vertex"
+    };
+    
+    /* GPUInputStateDescriptor */
+    const inputStateDescriptor = {
+        attributes: [positionAttribute, 
+		colorAttribute],
+        inputs: [vertexInputDescriptor]
+    };
+    
+    /*** Finish Pipeline State ***/
+    
+    /* GPUBlendDescriptors */
+    const alphaBlendDescriptor = { 
+        srcFactor: "one", 
+        dstFactor: "zero", 
+        operation: "add" 
+    };
+    const colorBlendDescriptor = { 
+        srcFactor: "one", 
+        dstFactor: "zero", 
+        operation: "add" 
+    };
+    
+    /* GPUColorStateDescriptor */
+    const colorStateDescriptor = {
+        format: "bgra8unorm",
+        alphaBlend: alphaBlendDescriptor,
+        colorBlend: colorBlendDescriptor,
+        writeMask: GPUColorWriteBits.ALL
+    };
+    
+    /* GPURenderPipelineDescriptor */
+    const renderPipelineDescriptor = {
+        vertexStage: vertexStageDescriptor,
+        fragmentStage: fragmentStageDescriptor,
+        primitiveTopology: "triangle-list",
+        colorStates: [colorStateDescriptor],
+        inputState: inputStateDescriptor
+    };
+    /* GPURenderPipeline */
+    const renderPipeline = device
+	.createRenderPipeline(renderPipelineDescriptor);
+    
+    /*** Swap Chain Setup ***/
+    
+    const canvas = document.querySelector("canvas");
+    let canvasSize = canvas.getBoundingClientRect();
+    canvas.width = canvasSize.width;
+    canvas.height = canvasSize.height;
+
+    const gpuContext = canvas.getContext("gpu");
+    
+    /* GPUSwapChainDescriptor */
+    const swapChainDescriptor = { 
+        context: gpuContext, 
+        format: "bgra8unorm" 
+    };
+    /* GPUSwapChain */
+    const swapChain = device
+	.createSwapChain(swapChainDescriptor);
+    
+    /*** Render Pass Setup ***/
+    
+    /* Acquire Texture To Render To */
+    
+    /* GPUTexture */
+    const swapChainTexture = swapChain
+	.getCurrentTexture();
+    /* GPUTextureView */
+    const renderAttachment = swapChainTexture
+	.createDefaultView();
+    
+    /* GPUColor */
+    const darkBlue = { r: 0, g: 0, b: 0.5, a: 1 };
+    
+    /* GPURenderPassColorAttachmentDescriptor */
+    const colorAttachmentDescriptor = {
+        attachment: renderAttachment,
+        loadOp: "clear",
+        storeOp: "store",
+        clearColor: darkBlue
+    };
+    
+    /* GPURenderPassDescriptor */
+    const renderPassDescriptor = { 
+        colorAttachments: [colorAttachmentDescriptor] 
+    };
+    
+    /*** Rendering ***/
+    
+    /* GPUCommandEncoder */
+    const commandEncoder = device.createCommandEncoder();
+    /* GPURenderPassEncoder */
+    const renderPassEncoder = commandEncoder
+	.beginRenderPass(renderPassDescriptor);
+    
+    renderPassEncoder.setPipeline(renderPipeline);
+    renderPassEncoder.setVertexBuffers(vertexBufferSlot, 
+	[vertexBuffer], [0]);
+    renderPassEncoder.draw(3, 1, 0, 0); 
+	// 3 vertices, 1 instance, 0th vertex, 0th instance.
+    renderPassEncoder.endPass();
+    
+    /* GPUCommandBuffer */
+    const commandBuffer = commandEncoder.finish();
+    
+    /* GPUQueue */
+    const queue = device.getQueue();
+    queue.submit([commandBuffer]);
+}
+
+window.addEventListener("DOMContentLoaded", helloTriangle);</script></code></pre>
+            <p style="margin-top: 20px; font-size: 0.8em; opacity: 0.7">
+              Manual shaders, buffers, pipeline setup...
+            </p>
+          </section>
+
+          <section data-auto-animate>
+            <h3>Canvas API: 10 Lines</h3>
+            <pre
+              style="font-size: 0.5em"
+            ><code data-trim data-noescape data-line-numbers>
+const canvas = document.getElementById("canvas");
+const context = canvas.getContext("2d");
+ 
+const path1 = new Path2D();
+path1.moveTo(20, 100);
+path1.lineTo(140, 10);
+path1.lineTo(260, 100);
+path1.closePath();
+context.strokeStyle = "blue";
+context.stroke(path1);</code></pre>
+          </section>
+
+          <section>
+            <h3>Now Imagine 3D...</h3>
+            <p style="margin-top: 30px; font-size: 1.1em">
+              A 3D prism with lighting, textures, and animation?
+            </p>
+            <p
+              class="fragment"
+              style="margin-top: 30px; font-size: 0.9em; opacity: 0.8"
+            >
+              The complexity becomes overwhelming
+            </p>
+            <img
+              src="assets/cirnofumo.gif"
+              alt="cirno"
+              width="400px"
+              class="fragment"
+              style="margin-top: 20px"
+            />
+          </section>
+
+          <section>
+            <h2 style="color: #42fa42">Three.js to the Rescue!</h2>
+            <img
+              src="assets/touhou-cirno.gif"
+              alt="cirno"
+              width="300px"
+              style="margin-top: 40px"
+            />
+          </section>
+        </section>
+
+        <!-- SLIDE 5: Three.js Introduction -->
+        <section>
+          <section>
+            <h2>What is Three.js?</h2>
+            <p style="margin-top: 40px; font-size: 1.1em">
+              A JavaScript library that makes WebGL accessible
+            </p>
+            <p class="fragment" style="margin-top: 30px; font-size: 0.9em">
+              <strong style="color: #42affa">MIT License</strong> • Open Source
+              • 100k+ GitHub Stars
+            </p>
+            <div style="margin-top: 50px">
+              <p class="fragment">
+                <a
+                  href="https://threejs.org/"
+                  target="_blank"
+                  style="font-size: 1.1em"
+                  >threejs.org</a
+                >
+              </p>
+              <p class="fragment" style="margin-top: 15px">
+                <a
+                  href="https://github.com/mrdoob/three.js/"
+                  target="_blank"
+                  style="font-size: 1.1em"
+                  >github.com/mrdoob/three.js</a
+                >
+              </p>
+            </div>
+            <pre
+              class="fragment"
+              style="margin-top: 40px"
+            ><code>npm install three</code></pre>
+          </section>
+
+          <section>
+            <h3>Three.js Simplifies Everything</h3>
+            <p style="margin-top: 20px; font-size: 0.9em; opacity: 0.8">
+              Create 3D scenes without understanding shaders or matrix math
+            </p>
+            <pre
+              class="fragment"
+              style="font-size: 0.45em; margin-top: 30px"
+            ><code data-trim data-noescape data-line-numbers>
+import * as THREE from 'three'
+
+const canvas = document.querySelector('canvas.webgl')
+
+const scene = new THREE.Scene()
+
+const geometry = new THREE.BoxGeometry(1, 1, 1)
+const material = new THREE
+.MeshBasicMaterial({ color: 0xff0000 })
+const mesh = new THREE.Mesh(geometry, material)
+scene.add(mesh)
+
+const sizes = {
+    width: 800,
+    height: 600
+}
+
+const camera = new THREE.
+PerspectiveCamera(75, sizes.width / sizes.height)
+camera.position.z = 3
+scene.add(camera)
+
+const renderer = new THREE.WebGLRenderer({
+    canvas: canvas
+})
+renderer.setSize(sizes.width, sizes.height)
+renderer.render(scene, camera)
+			</code></pre>
+            <p
+              class="fragment"
+              style="margin-top: 20px; font-size: 0.85em; color: #42fa42"
+            >
+              ~20 lines vs 100+ lines of raw WebGL
+            </p>
+          </section>
+
+          <section>
+            <h3>Three.js Project Structure</h3>
+            <ul>
+              <li class="fragment">Canvas</li>
+              <li class="fragment">Scene</li>
+              <li class="fragment">
+                Mesh
+                <ul>
+                  <li class="fragment">Geomerty</li>
+                  <li class="fragment">Material</li>
+                </ul>
+              </li>
+              <li class="fragment">Lights</li>
+              <li class="fragment">Camera</li>
+              <li class="fragment">Renderer</li>
+              <li class="fragment">Animation/Resize/Control/Loader handlers</li>
+            </ul>
+          </section>
+
+          <section>
+            <h3>Three.js Examples</h3>
+            <p style="margin-top: 30px; font-size: 1.1em">
+              <a
+                href="https://threejs.org/examples/webgpu_tsl_raging_sea.html"
+                target="_blank"
+                style="color: #42affa"
+                >See it in action →</a
+              >
+            </p>
+          </section>
+        </section>
+
+        <!-- SLIDE 6: Mixing Three.js and WebGL -->
+        <section>
+          <section>
+            <h2>Can We Forget WebGL Entirely?</h2>
+            <p
+              class="fragment"
+              style="margin-top: 60px; font-size: 2em; color: #fa4242"
+            >
+              No.
+            </p>
+            <img
+              src="assets/fumodamn.gif"
+              alt="fumo"
+              class="fragment"
+              width="300px"
+              style="margin-top: 30px"
+            />
+          </section>
+
+          <section>
+            <h3>Three.js Has Limits</h3>
+            <p style="margin-top: 40px; font-size: 1.1em">
+              Three.js doesn't expose
+              <span style="color: #fa8142">all</span> WebGL capabilities
+            </p>
+            <p
+              class="fragment"
+              style="margin-top: 50px; font-size: 0.95em; opacity: 0.9"
+            >
+              <strong style="color: #42fa42">Solution:</strong> Mix both!
+            </p>
+            <p
+              class="fragment"
+              style="margin-top: 20px; font-size: 0.85em; opacity: 0.8"
+            >
+              Write custom GLSL shaders that not built into Three.js
+            </p>
+          </section>
+
+          <section>
+            <h3>Custom Shaders in Three.js</h3>
+            <pre
+              style="font-size: 0.45em"
+            ><code data-trim data-noescape data-line-numbers>
+const material = new THREE.RawShaderMaterial({
+    vertexShader: `
+        uniform mat4 projectionMatrix;
+        uniform mat4 viewMatrix;
+        uniform mat4 modelMatrix;
+
+        attribute vec3 position;
+
+        void main()
+        {
+            gl_Position = projectionMatrix *
+            viewMatrix *
+            modelMatrix *
+            vec4(position, 1.0);
+        }
+    `,
+    fragmentShader: `
+        precision mediump float;
+
+        void main()
+        {
+            gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0);
+        }
+    `
+})
+			</code></pre>
+            <p style="margin-top: 20px; font-size: 0.85em; opacity: 0.8">
+              Three.js simplicity + WebGL power
+            </p>
+          </section>
+        </section>
+
+        <!-- SLIDE 7: React Three Fiber -->
+        <section>
+          <h2>React Three Fiber (R3F)</h2>
+          <p style="margin-top: 40px; font-size: 1.1em">
+            Declarative Three.js in React
+          </p>
+          <div
+            style="
+              margin-top: 50px;
+              text-align: left;
+              max-width: 650px;
+              margin-left: auto;
+              margin-right: auto;
+              font-size: 0.9em;
+            "
+          >
+            <p class="fragment">✓ JSX syntax for 3D scenes</p>
+            <p class="fragment" style="margin-top: 15px">
+              ✓ React hooks for state management
+            </p>
+            <p class="fragment" style="margin-top: 15px">
+              ✓ Component reusability
+            </p>
+            <p class="fragment" style="margin-top: 15px">
+              ✓ <strong style="color: #42affa">Drei</strong> helper library with
+              pre-built components
+            </p>
+          </div>
+          <p class="fragment" style="margin-top: 50px">
+            <a
+              href="https://github.com/pmndrs/drei"
+              target="_blank"
+              style="font-size: 1.1em"
+            >
+              github.com/pmndrs/drei
+            </a>
+          </p>
+        </section>
+
+        <!-- SLIDE 8: Conclusion -->
+        <section>
+          <h2>Key Takeaways</h2>
+          <div style="margin-top: 60px; font-size: 1.1em; line-height: 2">
+            <p class="fragment">
+              <span style="color: #fa8142">WebGL</span> is powerful but complex
+            </p>
+            <p class="fragment" style="margin-top: 30px">
+              <span style="color: #42fa42">Three.js</span> makes 3D web
+              development accessible
+            </p>
+            <p class="fragment" style="margin-top: 30px">
+              <span style="color: #42affa">Mix both</span> for maximum
+              flexibility
+            </p>
+          </div>
+        </section>
+
+        <!-- End slide -->
+        <section>
+          <h1>Thank You for attention!</h1>
+          <img src="assets/mahou.gif" alt="konata/kagami" class="fragment" />
+        </section>
+      </div>
+    </div>
+
+    <script src="dist/reveal.js"></script>
+    <script src="plugin/notes/notes.js"></script>
+    <script src="plugin/markdown/markdown.js"></script>
+    <script src="plugin/highlight/highlight.js"></script>
+    <script>
+      // More info about initialization & config:
+      // - https://revealjs.com/initialization/
+      // - https://revealjs.com/config/
+      Reveal.initialize({
+        hash: true,
+        transition: "slide",
+        transitionSpeed: "default",
+
+        // Learn about plugins: https://revealjs.com/plugins/
+        plugins: [RevealMarkdown, RevealHighlight, RevealNotes],
+      });
+    </script>
+  </body>
+</html>
